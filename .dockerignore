@@ -1,0 +1,12 @@
+node_modules
+.git
+.github
+*.log
+PLAN.md
+README.md
+game.test.js
+smoke.js
+docker-compose*.yml
+Caddyfile*
+Dockerfile
+.dockerignore

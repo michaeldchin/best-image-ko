@@ -1,0 +1,43 @@
+# Caddy + Best Image for the NAS.
+#
+#   cp docker-compose.caddy.example.yml docker-compose.yml
+#   cp Caddyfile.example Caddyfile
+#   docker compose up -d --build
+#
+# Caddy listens on plain HTTP :8080 (the Cloudflare tunnel terminates HTTPS) and
+# serves each game under its own path, so several games can share one domain.
+# The game itself publishes no port and keeps no volumes — all state is in memory.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - arcade
+
+  best-image-ko:
+    build: .
+    image: best-image-ko:latest
+    container_name: best-image-ko
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      # Must match the public URL people reach, including the path prefix.
+      PUBLIC_URL: https://arcade.micool.dev/best-image-ko
+      # Code for the first lobby opened on a fresh server (optional)
+      # ROOM_CODE: ABCD
+      # HIDE_JOIN_INFO: "1"
+    networks:
+      - arcade
+
+networks:
+  arcade:
+
+volumes:
+  caddy_data:
+  caddy_config:

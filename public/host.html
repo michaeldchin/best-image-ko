@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Best Image — main screen</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="host">
+    <div class="host-wrap">
+      <header class="host-head">
+        <div class="brand">Best Image<span class="dot">.</span></div>
+        <div class="host-note" id="host-note"></div>
+      </header>
+      <main class="stage" id="stage"></main>
+    </div>
+
+    <div class="wheel-layer hidden" id="wheel-layer">
+      <div class="tie-title">TIE!</div>
+      <canvas class="wheel-canvas" id="wheel-canvas" width="640" height="640"></canvas>
+      <div class="speed-bonus hidden" id="speed-bonus">SPEED BONUS!</div>
+    </div>
+
+    <script src="socket.io/socket.io.js"></script>
+    <script type="module" src="host.js"></script>
+  </body>
+</html>

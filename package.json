@@ -1,0 +1,24 @@
+{
+  "name": "best-image-ko",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Best Image — a small Tee K.O.-style party game for phones and a big screen",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "smoke": "node smoke.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

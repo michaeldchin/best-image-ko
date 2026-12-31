@@ -1,0 +1,20 @@
+# Caddy on the NAS. Cloudflare does TLS, so this only speaks plain HTTP :80
+# (mapped to :8080 on the host in docker-compose.caddy.example.yml).
+:80 {
+	# /best-image-ko → /best-image-ko/ so relative URLs resolve.
+	redir /best-image-ko /best-image-ko/
+
+	# One handle_path block per game. WebSockets are proxied automatically.
+	handle_path /best-image-ko/* {
+		reverse_proxy best-image-ko:3000 {
+			header_up X-Forwarded-Prefix /best-image-ko
+		}
+	}
+
+	# Another game would be:
+	# handle_path /other-game/* {
+	# 	reverse_proxy other-game:3000 {
+	# 		header_up X-Forwarded-Prefix /other-game
+	# 	}
+	# }
+}

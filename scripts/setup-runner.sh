@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# One-time setup of a self-hosted GitHub Actions runner on the NAS, for this
+# repo. Same pattern as the dennou-sama runner: it runs as a plain process on
+# the NAS host (not in Docker), so the deploy job's `docker compose` talks to
+# the host daemon and the persistent checkout that already runs the game.
+#
+# GitHub runners are registered per repository, so the dennou-sama runner
+# cannot pick up jobs from this repo — this registers a second runner next to
+# it (same label, different install dir).
+#
+# Usage (on the NAS, over SSH):
+#   sudo bash scripts/setup-runner.sh <github-token>
+#
+# <github-token> is a PAT for registering runners:
+#   - fine-grained: "Administration: Read and write" on this repo, or
+#   - classic:      "repo" scope.
+# It is used only by ./config.sh to register; it is not written to disk.
+set -euo pipefail
+
+TOKEN="${1:-}"
+REPO_URL="https://github.com/michaeldchin/best-image-ko"
+RUNNER_NAME="best-image-ko-nas"
+LABELS="nas"
+INSTALL_DIR="${RUNNER_DIR:-/opt/best-image-ko-actions-runner}"
+
+if [ -z "$TOKEN" ]; then
+  echo "usage: $0 <github-pat>" >&2
+  exit 1
+fi
+
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64) RUNNER_ARCH="x64" ;;
+  aarch64 | arm64) RUNNER_ARCH="arm64" ;;
+  *)
+    echo "unsupported architecture: $ARCH" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p "$INSTALL_DIR"
+cd "$INSTALL_DIR"
+
+fetch_stdout() {
+  if command -v curl >/dev/null 2>&1; then curl -fsSL "$1"
+  elif command -v wget >/dev/null 2>&1; then wget -qO- "$1"
+  else echo "error: neither curl nor wget is installed" >&2; return 1; fi
+}
+download() {
+  if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"
+  elif command -v wget >/dev/null 2>&1; then wget -q "$1" -O "$2"
+  else echo "error: neither curl nor wget is installed" >&2; return 1; fi
+}
+
+if [ ! -x ./run.sh ]; then
+  VERSION="$(fetch_stdout https://api.github.com/repos/actions/runner/releases/latest \
+    | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')"
+  VERSION="${VERSION:-v2.326.1}"
+  TARBALL="actions-runner-linux-${RUNNER_ARCH}-${VERSION#v}.tar.gz"
+  echo "==> downloading $TARBALL"
+  download \
+    "https://github.com/actions/runner/releases/download/${VERSION}/${TARBALL}" \
+    runner.tgz
+  tar xzf runner.tgz
+  rm runner.tgz
+fi
+
+if [ -x ./bin/installdependencies.sh ]; then
+  echo "==> installing runner dependencies (best-effort)"
+  # UGOS Pro reports a non-standard ID in /etc/os-release, so the runner's
+  # installer cannot detect the distro even though it is Debian 12 based.
+  # The self-contained runner's native deps (libssl3, libicu72, libkrb5-3,
+  # zlib1g) ship with bookworm, so a detection failure is not fatal here.
+  sudo ./bin/installdependencies.sh || \
+    echo "!! runner dependency installer could not detect the OS; continuing anyway"
+fi
+
+echo "==> configuring runner ($RUNNER_NAME, labels: $LABELS)"
+# This script is meant to be run with sudo; the runner otherwise refuses to
+# run as root. svc.sh also sets this in the systemd unit when run as root.
+export RUNNER_ALLOW_RUNASROOT=1
+./config.sh --unattended --url "$REPO_URL" --pat "$TOKEN" \
+  --name "$RUNNER_NAME" --labels "$LABELS" --replace
+
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  echo "==> installing systemd service"
+  sudo ./svc.sh install
+  sudo ./svc.sh start
+  echo "==> done: runner '$RUNNER_NAME' is running as a service"
+else
+  echo "==> no systemd; start it manually and keep it alive, e.g.:"
+  echo "    cd $INSTALL_DIR && nohup ./run.sh > runner.log 2>&1 &"
+fi

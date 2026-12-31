@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+*.log
+
+# Local deployment files, made on the NAS from the examples by scripts/deploy.sh
+docker-compose.yml
+Caddyfile
+
+# Tooling scratch space
+.github/modernize/

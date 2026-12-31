@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f4f2" />
+    <title>Best Image</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="phone">
+    <div class="phone-wrap">
+      <header class="phone-head">
+        <div class="brand-small">Best Image</div>
+      </header>
+
+      <!-- ── join ── -->
+      <section id="screen-join" class="screen">
+        <div class="card">
+          <h1 class="join-h1">Join the game</h1>
+          <label class="field">
+            Room code
+            <input id="in-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" />
+          </label>
+          <label class="field">
+            Your name
+            <input id="in-name" maxlength="16" autocomplete="off" placeholder="Name" />
+          </label>
+          <div class="avatar-pick">
+            <div class="avatar-preview" id="join-avatar">?</div>
+            <button class="btn ghost" id="join-photo-btn" type="button">Add photo (optional)</button>
+          </div>
+          <button class="btn primary big" id="join-btn" type="button">Join</button>
+          <p class="error" id="join-error"></p>
+        </div>
+      </section>
+
+      <!-- ── lobby ── -->
+      <section id="screen-lobby" class="screen hidden">
+        <div class="card">
+          <div class="me-row">
+            <div class="avatar-preview" id="lobby-avatar">?</div>
+            <div class="me-names">
+              <input id="lobby-name" maxlength="16" autocomplete="off" aria-label="Your name" />
+              <button class="btn tiny ghost" id="lobby-photo-btn" type="button">Change photo</button>
+            </div>
+          </div>
+          <button class="btn primary big" id="ready-btn" type="button">Ready</button>
+        </div>
+
+        <div class="card vip-card hidden" id="lobby-vip">
+          <div class="vip-title">★ You're the VIP</div>
+          <button class="btn primary big" id="start-btn" type="button">Start game</button>
+          <div class="hint" id="lobby-vip-hint"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Players (<span id="lobby-count">0</span>)</div>
+          <div class="mini-grid" id="lobby-players"></div>
+        </div>
+
+        <details class="card manage hidden" id="lobby-manage">
+          <summary>Manage players</summary>
+          <div class="manage-list" id="lobby-manage-list"></div>
+        </details>
+      </section>
+
+      <!-- ── submit ── -->
+      <section id="screen-submit" class="screen hidden">
+        <div class="card">
+          <div class="card-title">Pick your images</div>
+          <div class="slots" id="slots"></div>
+          <p class="slot-progress" id="slots-note"></p>
+          <button class="btn primary big" id="done-btn" type="button">Done</button>
+        </div>
+
+        <div class="card vip-card hidden" id="submit-vip">
+          <div class="vip-title">★ You're the VIP</div>
+          <button class="btn primary big" id="tournament-btn" type="button">Start tournament</button>
+          <div class="hint" id="submit-vip-hint"></div>
+        </div>
+
+        <details class="card manage hidden" id="submit-manage">
+          <summary>Manage players</summary>
+          <div class="manage-list" id="submit-manage-list"></div>
+        </details>
+      </section>
+
+      <!-- ── vote ── -->
+      <section id="screen-vote" class="screen hidden">
+        <div class="card vote-card">
+          <div class="vote-label">Which one is better? Tap it — you can change your vote.</div>
+          <button class="vote-img" id="vote-a" type="button">
+            <img id="vote-img-a" alt="Image A" />
+            <span class="vote-tag tag-a">A</span>
+          </button>
+          <button class="vote-img" id="vote-b" type="button">
+            <img id="vote-img-b" alt="Image B" />
+            <span class="vote-tag tag-b">B</span>
+          </button>
+        </div>
+
+        <div class="card vip-card hidden" id="vote-vip">
+          <div class="vip-title">★ You're the VIP</div>
+          <button class="btn primary big" id="reveal-btn" type="button">Reveal</button>
+        </div>
+      </section>
+
+      <!-- ── result ── -->
+      <section id="screen-result" class="screen hidden">
+        <div class="card center-card">
+          <div class="big-emoji">👀</div>
+          <p class="look-text">Look at the main screen.</p>
+          <button class="btn primary big hidden" id="next-btn" type="button">Next match</button>
+        </div>
+      </section>
+
+      <!-- ── champion ── -->
+      <section id="screen-champion" class="screen hidden">
+        <div class="card center-card">
+          <div class="big-emoji">🏆</div>
+          <p class="look-text">We have a winner!</p>
+          <div class="hint">Look at the main screen for the reveal.</div>
+          <button class="btn primary big hidden" id="again-btn" type="button">Play again (new images)</button>
+          <button class="btn ghost big hidden" id="newgame-btn" type="button">New game (back to lobby)</button>
+        </div>
+      </section>
+
+      <!-- ── removed ── -->
+      <section id="screen-removed" class="screen hidden">
+        <div class="card center-card">
+          <div class="big-emoji">🚪</div>
+          <p class="look-text">You were removed from the game.</p>
+          <button class="btn primary big" id="rejoin-btn" type="button">Join again</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast hidden" id="toast"></div>
+    <input id="file-input" type="file" accept="image/*" class="hidden" />
+
+    <script src="socket.io/socket.io.js"></script>
+    <script type="module" src="play.js"></script>
+  </body>
+</html>
