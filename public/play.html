@@ -44,7 +44,7 @@
               <button class="btn tiny ghost" id="lobby-photo-btn" type="button">Change photo</button>
             </div>
           </div>
-          <button class="btn primary big" id="ready-btn" type="button">Ready</button>
+          <p class="hint">You're in. The VIP starts the game when everyone has joined.</p>
         </div>
 
         <div class="card vip-card hidden" id="lobby-vip">
@@ -67,7 +67,8 @@
       <!-- ── submit ── -->
       <section id="screen-submit" class="screen hidden">
         <div class="card">
-          <div class="card-title">Pick your images</div>
+          <div class="card-title">Add your images</div>
+          <p class="hint">Pick as many as you like — each photo becomes a square automatically, with white space around it.</p>
           <div class="slots" id="slots"></div>
           <p class="slot-progress" id="slots-note"></p>
           <button class="btn primary big" id="done-btn" type="button">Done</button>
@@ -136,7 +137,7 @@
     </div>
 
     <div class="toast hidden" id="toast"></div>
-    <input id="file-input" type="file" accept="image/*" class="hidden" />
+    <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
 
     <script src="socket.io/socket.io.js"></script>
     <script type="module" src="play.js"></script>

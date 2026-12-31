@@ -10,7 +10,7 @@ import express from 'express';
 import { Server } from 'socket.io';
 import QRCode from 'qrcode';
 
-import { Game, IMAGES_PER_PLAYER, cleanName, makeRoomCode } from './game.js';
+import { Game, cleanName, makeRoomCode } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -340,14 +340,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('setReady', (payload, ack) => {
-    withPlayer(socket, (room, player) => {
-      const ok = room.game.setReady(player.id, payload?.ready);
-      reply(ack, { ok });
-      if (ok) broadcast(room);
-    });
-  });
-
   socket.on('setDone', (payload, ack) => {
     withPlayer(socket, (room, player) => {
       const ok = room.game.setDone(player.id, payload?.done);
@@ -367,9 +359,6 @@ io.on('connection', (socket) => {
   socket.on('addMeme', (data, ack) => {
     withPlayer(socket, (room, player) => {
       if (room.game.phase !== 'submit') return reply(ack, { ok: false, error: 'Uploads are closed.' });
-      if (room.game.memeCountOf(player.id) >= IMAGES_PER_PLAYER) {
-        return reply(ack, { ok: false, error: `You already have ${IMAGES_PER_PLAYER} images.` });
-      }
       const buf = asBuffer(data);
       if (!buf || buf.length === 0) return reply(ack, { ok: false, error: 'Upload failed.' });
       if (buf.length > MAX_IMAGE_BYTES) return reply(ack, { ok: false, error: 'That image is too big.' });

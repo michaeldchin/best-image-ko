@@ -3,7 +3,6 @@
 
 import { randomBytes } from 'node:crypto';
 
-export const IMAGES_PER_PLAYER = 3;
 export const NAME_MAX = 16;
 
 const rid = (bytes = 9) => randomBytes(bytes).toString('base64url');
@@ -152,7 +151,6 @@ export class Game {
       token: rid(18),
       name: cleanName(name) || 'Player',
       avatarImgId: null,
-      ready: false,
       done: false,
       connected: true,
       kicked: false,
@@ -190,13 +188,6 @@ export class Game {
     return true;
   }
 
-  setReady(playerId, ready) {
-    const p = this.players[playerId];
-    if (!p || this.phase !== 'lobby') return false;
-    p.ready = !!ready;
-    return true;
-  }
-
   setDone(playerId, done) {
     const p = this.players[playerId];
     if (!p || this.phase !== 'submit') return false;
@@ -225,7 +216,6 @@ export class Game {
   addMeme(playerId, imgId) {
     const p = this.players[playerId];
     if (!p || p.kicked || this.phase !== 'submit') return false;
-    if (this.memeCountOf(playerId) >= IMAGES_PER_PLAYER) return false;
     this.images[imgId] = { ownerId: playerId };
     return true;
   }
@@ -258,22 +248,16 @@ export class Game {
     return this.activePlayers().filter((p) => p.connected);
   }
 
-  notReadyCount() {
-    return this.activePlayers().filter((p) => !p.ready).length;
-  }
-
   notDoneCount() {
     return this.activePlayers().filter((p) => !p.done).length;
   }
 
+  /** Anyone who joined is in: there is no "ready" step any more. */
   start() {
     if (this.phase !== 'lobby') return false;
     if (this.activePlayers().length < 2) return false;
     this.phase = 'submit';
-    for (const p of this.activePlayers()) {
-      p.done = false;
-      p.ready = true;
-    }
+    for (const p of this.activePlayers()) p.done = false;
     return true;
   }
 
@@ -443,10 +427,7 @@ export class Game {
   }
 
   newGame() {
-    for (const p of this.activePlayers()) {
-      p.ready = false;
-      p.done = false;
-    }
+    for (const p of this.activePlayers()) p.done = false;
     this.images = {};
     this.bracket = null;
     this.champion = null;
@@ -505,7 +486,6 @@ export class Game {
       id: p.id,
       name: p.name,
       avatarImgId: p.avatarImgId,
-      ready: p.ready,
       done: p.done,
       connected: p.connected,
       isVip: p.id === this.vipId,
@@ -585,8 +565,6 @@ export class Game {
       vipId: this.vipId,
       players: this._playersView(),
       imageCount: Object.keys(this.images).length,
-      imagesPerPlayer: IMAGES_PER_PLAYER,
-      notReadyCount: this.notReadyCount(),
       notDoneCount: this.notDoneCount(),
       match,
       champion: this._championView(),
@@ -603,14 +581,12 @@ export class Game {
     const view = {
       phase: this.phase,
       roomCode: this.roomCode,
-      imagesPerPlayer: IMAGES_PER_PLAYER,
       players: this._playersView(),
       you: me
         ? {
             id: me.id,
             name: me.name,
             avatarImgId: me.avatarImgId,
-            ready: me.ready,
             done: me.done,
             kicked: me.kicked,
             isVip,

@@ -10,7 +10,8 @@ accounts, no database.
   Every open main screen **opens its own lobby** with its own 4-letter room code,
   so several games can run at the same time.
 - **Phones** (`/`) — join a lobby with its room code, pick a name and avatar,
-  upload 3 images, vote on every match.
+  upload as many images as you like (pick a batch, each photo becomes a square
+  with white padding automatically), vote on every match.
 - **VIP phone** — one player's phone also drives the game (Start, Reveal, Next,
   Play again, New game, Kick, Make VIP). The first player to join is the VIP.
 
@@ -48,11 +49,14 @@ again and New game.
 
 ## How to play
 
-1. **Lobby** — everyone joins, picks a name and (optionally) a photo, then
-   presses **Ready**. The VIP presses **Start game**.
-2. **Submit** — everyone adds up to 3 images (square cropper, 512×512 JPEG),
-   then presses **Done**. The VIP presses **Start tournament** (at least 2
-   images are needed).
+1. **Lobby** — everyone joins and picks a name and (optionally) a photo. Anyone
+   who joined is in, so there is no ready step: the VIP presses **Start game**
+   once 2+ players have joined.
+2. **Submit** — everyone adds images — one at a time or a whole batch at once.
+   There is no limit per player; each file is turned into a 512×512 JPEG with
+   the whole picture fitted inside and white padding filling the gaps (no
+   cropper). Press **Done** when finished. The VIP presses **Start
+   tournament** (at least 2 images are needed).
 3. **Tournament** — the images are shuffled into a bracket (byes if the count
    isn't a power of two, no same-player pairings in round 1).
    - **Voting:** phones show the two images as big tap targets. You can change
@@ -207,10 +211,11 @@ cron job can poll instead of using Actions (as in dennou-sama):
 - **Reconnects** — phones remember who they are in `localStorage` (a player id
   and a random token), so sleep, refresh or switching from Wi-Fi to cellular
   brings you straight back into the game.
-- **Uploads** are re-encoded on the phone by the cropper: always a 512×512 JPEG,
-  which keeps them small and strips EXIF/GPS. The server accepts only JPEGs up
-  to 1.5 MB, caps uploads at 3 images per player, and deletes images when the
-  game moves on.
+- **Uploads** are re-encoded on the phone: always a 512×512 JPEG (images are
+  auto-fitted as a square with white padding, avatars go through the manual
+  cropper), which keeps them small and strips EXIF/GPS. The server accepts only
+  JPEGs up to 1.5 MB, allows any number of images per player, and deletes
+  images when the game moves on.
 - **VIP handoff** — the VIP can give control to someone else, and if the VIP's
   phone stays disconnected for 15 seconds control passes to the next connected
   player.

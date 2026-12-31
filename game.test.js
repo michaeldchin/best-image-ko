@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, buildBracket, computeTiebreak, IMAGES_PER_PLAYER } from './game.js';
+import { Game, buildBracket, computeTiebreak } from './game.js';
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -122,7 +122,6 @@ test('tiebreak: weighted draw follows the weights', () => {
 test('changed vote uses the new time', () => {
   const game = makeGame();
   const [p1, p2] = [game.addPlayer('Ann'), game.addPlayer('Bob')];
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   game.addMeme(p2.id, 'img2');
@@ -140,7 +139,6 @@ test('changed vote uses the new time', () => {
 test('phase machine: a whole 6-image tournament ends in a champion', () => {
   const game = makeGame({ seed: 42 });
   const players = [game.addPlayer('Ann'), game.addPlayer('Bob'), game.addPlayer('Cid')];
-  for (const p of players) p.ready = true;
   assert.equal(game.start(), true);
   assert.equal(game.phase, 'submit');
 
@@ -149,7 +147,7 @@ test('phase machine: a whole 6-image tournament ends in a champion', () => {
     for (let i = 0; i < 2; i++) assert.equal(game.addMeme(p.id, `img${++n}`), true);
   }
   assert.equal(game.addMeme(players[0].id, `img${++n}`), true, 'a third image fits');
-  assert.equal(game.addMeme(players[0].id, 'one-too-many'), false, 'the cap is 3');
+  assert.equal(game.addMeme(players[0].id, `img${++n}`), true, 'and a fourth — no cap');
   let matches = 0;
   assert.equal(game.startTournament(), true);
   assert.equal(game.phase, 'tournament');
@@ -185,11 +183,10 @@ test('phase machine: a whole 6-image tournament ends in a champion', () => {
 test('a 9-image tournament (3 per player) resolves to one champion in 8 matches', () => {
   const game = makeGame({ seed: 9 });
   const players = [game.addPlayer('Ann'), game.addPlayer('Bob'), game.addPlayer('Cid')];
-  players.forEach((p) => (p.ready = true));
   game.start();
   let id = 0;
   for (const p of players) {
-    for (let i = 0; i < IMAGES_PER_PLAYER; i++) game.addMeme(p.id, `i${++id}`);
+    for (let i = 0; i < 3; i++) game.addMeme(p.id, `i${++id}`);
   }
   assert.equal(game.startTournament(), true);
   let guard = 0;
@@ -205,7 +202,6 @@ test('a 9-image tournament (3 per player) resolves to one champion in 8 matches'
 test('a tie goes to the tiebreaker wheel', () => {
   const game = makeGame({ seed: 5 });
   const [p1, p2] = [game.addPlayer('Ann'), game.addPlayer('Bob')];
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   game.addMeme(p2.id, 'img2');
@@ -225,7 +221,6 @@ test('a tie goes to the tiebreaker wheel', () => {
 test('phones never see results, owners or tiebreak data', () => {
   const game = makeGame({ seed: 6 });
   const [p1, p2] = [game.addPlayer('Ann'), game.addPlayer('Bob')];
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   game.addMeme(p2.id, 'img2');
@@ -275,7 +270,6 @@ test('kick in submit deletes the player and their images', () => {
   const game = makeGame();
   const p1 = game.addPlayer('Ann');
   const p2 = game.addPlayer('Bob');
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   game.addMeme(p2.id, 'img2');
@@ -289,7 +283,6 @@ test('new game keeps players and avatars, clears images and flags', () => {
   const game = makeGame();
   const p1 = game.addPlayer('Ann');
   const p2 = game.addPlayer('Bob');
-  p1.ready = p2.ready = true;
   game.setAvatar(p1.id, 'av1');
   game.start();
   game.addMeme(p1.id, 'img1');
@@ -307,7 +300,6 @@ test('new game keeps players and avatars, clears images and flags', () => {
   assert.equal(game.phase, 'lobby');
   assert.equal(Object.keys(game.images).length, 0);
   assert.equal(game.players[p1.id].avatarImgId, 'av1');
-  assert.equal(game.players[p1.id].ready, false);
   assert.equal(game.players[p1.id].done, false);
   assert.equal(Object.keys(game.players).length, 2);
 });
@@ -316,7 +308,6 @@ test('mid-game joiners are voters only', () => {
   const game = makeGame();
   const p1 = game.addPlayer('Ann');
   const p2 = game.addPlayer('Bob');
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   game.addMeme(p2.id, 'img2');
@@ -326,27 +317,34 @@ test('mid-game joiners are voters only', () => {
   assert.equal(game.vote(late.id, 'a'), true);
 });
 
-test('image limits: 3 memes per player, submit phase only', () => {
+test('a player can add as many images as they like (submit phase only)', () => {
   const game = makeGame();
   const p1 = game.addPlayer('Ann');
   const p2 = game.addPlayer('Bob');
   assert.equal(game.addMeme(p1.id, 'x'), false, 'not in submit phase yet');
-  p1.ready = p2.ready = true;
   game.start();
-  assert.equal(game.addMeme(p1.id, 'a'), true);
-  assert.equal(game.addMeme(p1.id, 'b'), true);
-  assert.equal(game.addMeme(p1.id, 'c'), true);
-  assert.equal(game.addMeme(p1.id, 'd'), false);
-  assert.equal(game.removeMeme(p1.id, 'b'), true);
-  assert.equal(game.memeCountOf(p1.id), 2);
-  assert.equal(game.removeMeme(p2.id, 'a'), false, 'can only remove your own');
+  for (let i = 0; i < 12; i++) assert.equal(game.addMeme(p1.id, `m${i}`), true);
+  assert.equal(game.memeCountOf(p1.id), 12, 'no per-player cap');
+  assert.equal(game.removeMeme(p1.id, 'm5'), true);
+  assert.equal(game.memeCountOf(p1.id), 11);
+  assert.equal(game.removeMeme(p2.id, 'm0'), false, 'can only remove your own');
+});
+
+test('joining does not require pressing anything — players are ready on join', () => {
+  const game = makeGame();
+  const p1 = game.addPlayer('Ann');
+  const p2 = game.addPlayer('Bob');
+  assert.equal(game.setReady, undefined, 'there is no ready step any more');
+  assert.equal(game.start(), true, 'two players who joined are enough to start');
+  assert.equal(game.phase, 'submit');
+  assert.equal(p1.done, false);
+  assert.equal(p2.done, false);
 });
 
 test('a single image is not enough to start the tournament', () => {
   const game = makeGame();
   const p1 = game.addPlayer('Ann');
   const p2 = game.addPlayer('Bob');
-  p1.ready = p2.ready = true;
   game.start();
   game.addMeme(p1.id, 'img1');
   assert.equal(game.startTournament(), false);

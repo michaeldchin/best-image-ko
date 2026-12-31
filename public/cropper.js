@@ -67,6 +67,33 @@ async function makeSource(file) {
 }
 
 /**
+ * No UI: turn a File into a 512×512 JPEG with the whole image inside and white
+ * padding around it ("fit whole image"). Used for batch uploads.
+ */
+export async function autoSquare(file) {
+  const source = await makeSource(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = OUT;
+    canvas.height = OUT;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, OUT, OUT);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const scale = Math.min(OUT / source.w, OUT / source.h);
+    const w = source.w * scale;
+    const h = source.h * scale;
+    ctx.drawImage(source.drawable, (OUT - w) / 2, (OUT - h) / 2, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+    if (!blob) throw new Error('Could not process that image.');
+    return blob;
+  } finally {
+    source.close();
+  }
+}
+
+/**
  * Open the cropper for a File. Resolves with a JPEG Blob, or null if the
  * player cancelled.
  */

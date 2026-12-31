@@ -103,7 +103,7 @@ function render() {
     stage.classList.add('phase-in');
     el('host-note').textContent = {
       lobby: '',
-      submit: 'Send in 3 images each',
+      submit: 'Add your images on your phone',
       tournament: '',
       champion: '',
     }[era] || '';
@@ -350,11 +350,7 @@ function renderLobby() {
   grid.style.maxWidth = `min(100%, ${cols * 23}vh)`;
   grid.innerHTML = '';
   for (const p of state.players) {
-    const tile = makeTile(p, {
-      status: p.ready ? 'ready' : '',
-      klass: p.ready ? 'p-status ready' : 'p-status',
-      avatarKlass: p.ready ? 'p-avatar ready' : 'p-avatar',
-    });
+    const tile = makeTile(p, { status: '', klass: 'p-status', avatarKlass: 'p-avatar' });
     grid.appendChild(tile);
     Anim.entrance(tile, 'player:' + p.id);
   }
@@ -385,11 +381,13 @@ function makeTile(p, { status, klass, avatarKlass }) {
   name.className = 'p-name';
   name.textContent = p.name;
 
-  const st = document.createElement('div');
-  st.className = klass;
-  st.textContent = status;
-
-  tile.append(av, name, st);
+  tile.append(av, name);
+  if (status) {
+    const st = document.createElement('div');
+    st.className = klass;
+    st.textContent = status;
+    tile.appendChild(st);
+  }
   return tile;
 }
 
@@ -428,7 +426,7 @@ function renderSubmit() {
   grid.style.maxWidth = `min(100%, ${cols * 23}vh)`;
   grid.innerHTML = '';
   for (const p of state.players) {
-    const status = `${p.imageCount}/${state.imagesPerPlayer}${p.done ? ' · done' : ''}`;
+    const status = `${p.imageCount} image${p.imageCount === 1 ? '' : 's'}${p.done ? ' · done' : ''}`;
     const tile = makeTile(p, {
       status,
       klass: p.done ? 'p-status ready' : 'p-status',

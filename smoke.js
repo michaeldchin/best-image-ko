@@ -135,12 +135,10 @@ async function main() {
   await waitUntil(() => vip.latest, (s) => s.you?.isVip, 'first player to be VIP');
   log('  VIP is', vip.name);
 
-  // lobby: avatar + ready
+  // lobby: avatar (anyone who joined is in — there is no ready step)
   for (const p of players) {
     const a = await p.emit('setAvatar', TINY_JPEG);
     if (!a.ok) throw new Error('avatar failed: ' + a.error);
-    const r = await p.emit('setReady', { ready: true });
-    if (!r.ok) throw new Error('ready failed');
   }
   await vip.emit('start', {});
   await waitUntil(() => vip.latest, (s) => s.phase === 'submit', 'submit phase');

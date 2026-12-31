@@ -1,6 +1,6 @@
 // Phone page: joining, submitting images, voting and the VIP controls.
 
-import { cropFile } from './cropper.js';
+import { autoSquare, cropFile } from './cropper.js';
 
 const el = (id) => document.getElementById(id);
 const socket = io({ path: basePath() + 'socket.io' });
@@ -170,23 +170,24 @@ function updateJoinAvatar() {
 
 // ─────────────────────────────── images ───────────────────────────────
 
-function pickFile() {
+/** Open the picker; resolves with every chosen file (the input is `multiple`). */
+function pickFiles() {
   return new Promise((resolve) => {
     const input = el('file-input');
     input.value = '';
-    const done = (file) => {
+    const done = (files) => {
       input.onchange = null;
       input.oncancel = null;
-      resolve(file || null);
+      resolve(files);
     };
-    input.onchange = () => done(input.files?.[0]);
-    input.oncancel = () => done(null);
+    input.onchange = () => done(Array.from(input.files || []));
+    input.oncancel = () => done([]);
     input.click();
   });
 }
 
 async function pickAndCrop(title) {
-  const file = await pickFile();
+  const [file] = await pickFiles();
   if (!file) return null;
   return cropFile(file, { title });
 }
@@ -196,16 +197,40 @@ async function uploadAvatar(blob) {
   if (!res.ok) toast(res.error || 'Could not set your photo.');
 }
 
+/**
+ * Pick any number of files and upload each one. Every photo is turned into a
+ * square automatically: the whole image fits inside, white padding fills the
+ * gaps (no cropper, no per-player limit).
+ */
 async function addMeme() {
   if (!state || state.phase !== 'submit') return;
-  if ((state.you?.images?.length || 0) >= state.imagesPerPlayer) {
-    toast(`You already have ${state.imagesPerPlayer} images.`);
-    return;
+  const files = await pickFiles();
+  if (!files.length) return;
+
+  let uploaded = 0;
+  let failed = 0;
+  for (const [i, file] of files.entries()) {
+    if (files.length > 1) toast(`Uploading ${i + 1} of ${files.length}…`);
+    try {
+      const blob = await autoSquare(file);
+      const res = await emit('addMeme', await blob.arrayBuffer());
+      if (res.ok) uploaded++;
+      else {
+        failed++;
+        toast(res.error || 'Upload failed.');
+      }
+    } catch {
+      failed++;
+    }
   }
-  const blob = await pickAndCrop('Crop your image');
-  if (!blob) return;
-  const res = await emit('addMeme', await blob.arrayBuffer());
-  if (!res.ok) toast(res.error || 'Upload failed.');
+
+  if (files.length > 1) {
+    toast(`Added ${uploaded} image${uploaded === 1 ? '' : 's'}${failed ? `, ${failed} skipped` : ''}.`);
+  } else if (!uploaded && !failed) {
+    toast('Upload failed.');
+  } else if (!uploaded && failed) {
+    toast('That file could not be added.');
+  }
 }
 
 // ─────────────────────────────── controls ───────────────────────────────
@@ -220,16 +245,7 @@ el('lobby-name').addEventListener('change', () => {
   if (name) emit('setName', { name });
 });
 
-el('ready-btn').addEventListener('click', () => {
-  emit('setReady', { ready: !state?.you?.ready });
-});
-
 el('start-btn').addEventListener('click', async () => {
-  const notReady = (state?.players || []).filter((p) => !p.ready).length;
-  if (notReady > 0) {
-    const msg = `${notReady} player${notReady === 1 ? ' is' : 's are'} not ready. Start anyway?`;
-    if (!window.confirm(msg)) return;
-  }
   const res = await emit('start', {});
   if (!res.ok) toast('Need at least 2 players.');
 });
@@ -330,21 +346,14 @@ function renderLobby() {
   const nameInput = el('lobby-name');
   if (document.activeElement !== nameInput && nameInput.value !== you.name) nameInput.value = you.name;
 
-  const readyBtn = el('ready-btn');
-  readyBtn.textContent = you.ready ? "You're ready ✓" : 'Ready';
-  readyBtn.classList.toggle('primary', !you.ready);
-
   const vip = !!you.isVip;
   el('lobby-vip').classList.toggle('hidden', !vip);
   el('lobby-manage').classList.toggle('hidden', !vip);
 
   if (vip) {
     el('start-btn').disabled = !state.canStart;
-    const notReady = state.players.filter((p) => !p.ready).length;
     el('lobby-vip-hint').textContent = state.canStart
-      ? notReady > 0
-        ? `${notReady} not ready yet.`
-        : 'Everyone is ready.'
+      ? `${state.players.length} players in — start whenever you like.`
       : 'Waiting for at least one more player…';
   }
 
@@ -363,35 +372,36 @@ function renderSubmit() {
     slotsSig = sig;
     const slots = el('slots');
     slots.innerHTML = '';
-    for (let i = 0; i < state.imagesPerPlayer; i++) {
-      const imgId = images[i];
-      const slot = document.createElement('div');
-      slot.className = imgId ? 'slot filled' : 'slot';
-      if (imgId) {
-        const img = document.createElement('img');
-        img.src = `img/${imgId}`;
-        img.alt = '';
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'remove';
-        rm.textContent = '✕';
-        rm.setAttribute('aria-label', 'Remove image');
-        rm.addEventListener('click', () => emit('removeMeme', { imgId }));
-        slot.append(img, rm);
-      } else {
-        const add = document.createElement('button');
-        add.type = 'button';
-        add.className = 'add';
-        add.textContent = '+';
-        add.setAttribute('aria-label', 'Add an image');
-        add.addEventListener('click', addMeme);
-        slot.appendChild(add);
-      }
-      slots.appendChild(slot);
+    for (const imgId of images) {
+      const tile = document.createElement('div');
+      tile.className = 'slot filled';
+      const img = document.createElement('img');
+      img.src = `img/${imgId}`;
+      img.alt = '';
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'remove';
+      rm.textContent = '✕';
+      rm.setAttribute('aria-label', 'Remove image');
+      rm.addEventListener('click', () => emit('removeMeme', { imgId }));
+      tile.append(img, rm);
+      slots.appendChild(tile);
     }
+    const addTile = document.createElement('div');
+    addTile.className = 'slot';
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'add';
+    add.textContent = '+';
+    add.setAttribute('aria-label', 'Add images');
+    add.addEventListener('click', addMeme);
+    addTile.appendChild(add);
+    slots.appendChild(addTile);
   }
 
-  el('slots-note').textContent = `${images.length} of ${state.imagesPerPlayer} images added`;
+  el('slots-note').textContent = images.length
+    ? `${images.length} image${images.length === 1 ? '' : 's'} added — add as many as you like`
+    : 'No images yet';
 
   const doneBtn = el('done-btn');
   doneBtn.textContent = you.done ? "Done ✓ (tap to undo)" : 'Done';
@@ -461,13 +471,9 @@ function renderMiniGrid(container, mode) {
     const badge = document.createElement('div');
     badge.className = 'badge';
     if (mode === 'lobby') {
-      if (p.isVip) badge.textContent = '★ VIP';
-      else if (p.ready) {
-        badge.textContent = 'ready';
-        badge.classList.add('done');
-      } else badge.textContent = '—';
+      badge.textContent = p.isVip ? '★ VIP' : '';
     } else {
-      badge.textContent = `${p.imageCount}/${state.imagesPerPlayer}${p.done ? ' ✓' : ''}`;
+      badge.textContent = `${p.imageCount} image${p.imageCount === 1 ? '' : 's'}${p.done ? ' ✓' : ''}`;
       if (p.done) badge.classList.add('done');
     }
     item.appendChild(badge);
